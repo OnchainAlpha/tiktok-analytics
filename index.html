@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TikTok analytics dashboard | Wirebrain</title>
+    <meta
+      name="description"
+      content="Compare viewer retention at five checkpoints and identify the biggest drop in a sample video. Try the independent JavaScript demo in your browser without signing in."
+    />
+    <link rel="stylesheet" href="demo.css" />
+    <script src="model.js"></script>
+    <style>
+      :root {
+        --accent: #a8bbff;
+      }
+      .grid {
+        margin-top: 24px;
+      }
+      label {
+        color: var(--subtle);
+        margin: 16px 0 6px;
+        justify-content: space-between;
+        font-size: 15px;
+      }
+      .row {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        border: 1px solid var(--line);
+        padding: 6px 12px;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      input:not([type="checkbox"]),
+      textarea,
+      select {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font: inherit;
+        color: inherit;
+        cursor: auto;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 110px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.55;
+        border-radius: 8px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 14px;
+        color: var(--accent);
+      }
+      .big {
+        font-size: clamp(24px, 3vw, 34px);
+        line-height: 1.15;
+        color: var(--accent);
+        letter-spacing: -0.03em;
+        margin: 15px 0;
+        overflow-wrap: anywhere;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--line);
+        padding: 10px 0;
+        font-size: 15px;
+      }
+      .line strong {
+        color: var(--accent);
+      }
+      small {
+        font-size: 14px;
+        color: var(--subtle);
+      }
+      .line {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .line > * {
+        min-width: 0;
+      }
+      output {
+        order: 0;
+        min-width: 0;
+      }
+      input[type="range"] {
+        padding: 0;
+        cursor: pointer;
+      }
+      textarea {
+        font: 14px/1.45 var(--mono);
+      }
+      .fill {
+        margin: 8px 0 16px;
+      }
+      .help {
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      #result {
+        overflow-wrap: anywhere;
+      }
+      .preset {
+        justify-content: flex-start;
+        margin: 16px 0;
+      }
+      .line {
+        padding: 7px 0;
+        border: none;
+      }
+      .bar {
+        height: 10px;
+        margin-bottom: 8px;
+      }
+      #bars .lost b {
+        background: #ffba86;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="https://wirebrain.onchainbureau.com/">
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 16 16"
+            width="32"
+            height="32"
+          >
+            <rect width="16" height="16" fill="#07090B" />
+            <path
+              fill="#F3F2ED"
+              d="M8,2L10.25,2C11.955,2 13,3.045 13,4.75L13,6.25L11.75,7.5L14,9L14,11.25C14,12.955 12.955,14 11.25,14L8,14ZM4.75,2L6,2L6,14L4.75,14C3.045,14 2,12.955 2,11.25L2,4.75C2,3.045 3.045,2 4.75,2Z"
+            />
+          </svg>
+          Wirebrain <span>by Onchain Bureau</span>
+        </a>
+        <span class="tag">TikTok analytics / Demo</span>
+      </header>
+      <h1>Where do viewers <em>drop off?</em></h1>
+      <p class="lead">
+        Use TikTok analytics on a fictional 40-second clip. Change the number of viewers still
+        watching at each checkpoint to find the biggest loss.
+      </p>
+      <noscript>Turn on JavaScript to try the example.</noscript>
+      <section class="grid">
+        <article>
+          <div class="row">
+            <h2>Viewer checkpoints</h2>
+            <button id="reset">Reset</button>
+          </div>
+          <label for="viewers">Viewers at 0, 10, 20, 30 and 40 seconds</label
+          ><input id="viewers" maxlength="160" value="1000, 820, 510, 420, 360" />
+          <div class="row preset">
+            <button id="strong">Longer watch</button><button id="weak">Early exit</button>
+          </div>
+          <p class="help">
+            Enter five comma-separated counts. Each count tracks the same starting audience and must
+            be no larger than the previous count.
+          </p>
+          <div id="delta" class="big"></div>
+          <small id="where"></small>
+        </article>
+        <article>
+          <h2>Retention curve</h2>
+          <div id="number" class="big"></div>
+          <div id="bars"></div>
+        </article>
+      </section>
+      <p class="result" id="result" role="status"></p>
+      <p class="note">
+        Completion is the final count divided by the starting count. The first interval wins ties
+        for the largest absolute decline. This simplified example excludes replays and new arrivals.
+        Independent Wirebrain simulation. No accounts or live actions.
+      </p>
+    </main>
+    <footer>
+      <p>
+        Want the rest of the code?
+        <a href="mailto:info@onchainbureau.com?subject=GitHub%20%2F%20tiktok-analytics"
+          >Email Onchain Bureau</a
+        >
+        or ask about joining <a href="https://t.me/web3bdhub">Web3 BD Hub</a> by referral.
+      </p>
+      <a href="https://onchainalpha.github.io/onchain-bureau-demos/">Browse all demos ↗</a>
+    </footer>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const show = (id, text) => {
+        get(id).textContent = text;
+      };
+      function line(parent, label, value) {
+        const row = document.createElement("p"),
+          other = document.createElement("strong");
+        row.className = "line";
+        other.textContent = value;
+        row.append(label, other);
+        get(parent).append(row);
+      }
+      get("strong").onclick = () => {
+        get("viewers").value = "1000, 920, 850, 740, 670";
+        render();
+      };
+      get("weak").onclick = () => {
+        get("viewers").value = "1000, 400, 360, 310, 260";
+        render();
+      };
+      function render() {
+        get("bars").replaceChildren();
+        let data;
+        try {
+          data = calculate(get("viewers").value);
+        } catch (err) {
+          show("result", err.message);
+          show("delta", "Check input");
+          show("number", "—");
+          show("where", "");
+          return;
+        }
+        show("delta", data.drop === 0 ? "No loss" : data.drop + " viewers lost");
+        show(
+          "where",
+          data.drop === 0
+            ? "All checkpoints have the same audience."
+            : "Biggest change · " + data.start + " to " + data.end + " seconds",
+        );
+        show("number", data.completion.toFixed(1) + "% completion");
+        data.pct.forEach((v, i) => {
+          line(
+            "bars",
+            10 * i + "s · " + data.counts[i].toLocaleString("en-US") + " viewers",
+            v.toFixed(1) + "%",
+          );
+          const bar = document.createElement("div"),
+            fill = document.createElement("b");
+          bar.className = "bar" + (data.drop && 10 * i === data.end ? " lost" : "");
+          fill.style.width = v + "%";
+          bar.append(fill);
+          get("bars").append(bar);
+        });
+        show(
+          "result",
+          data.counts[4] +
+            " of " +
+            data.counts[0] +
+            " viewers reached the end. " +
+            (data.drop
+              ? "Largest drop · " + data.start + "–" + data.end + " seconds."
+              : "No viewers dropped off."),
+        );
+      }
+      for (const input of document.querySelectorAll("input,textarea,select"))
+        input.addEventListener("input", render);
+      get("reset").addEventListener("click", () => {
+        for (const input of document.querySelectorAll("input,textarea,select")) {
+          if (input.tagName === "SELECT") input.selectedIndex = 0;
+          else if (input.type === "checkbox") input.checked = input.defaultChecked;
+          else input.value = input.defaultValue;
+        }
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>
